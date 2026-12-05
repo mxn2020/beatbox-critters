@@ -1,0 +1,28 @@
+{
+  "roundMs": 60000,
+  "beatMs": 560,
+  "windowMs": 230,
+  "perfectMs": 85,
+  "approachMs": 500,
+  "flashMs": 160,
+  "patternLength": 4,
+  "baseScore": 100,
+  "perfectBonus": 50,
+  "comboStep": 15,
+  "patterns": [
+    [0, 1, 2, 3],
+    [0, 0, 1, 2],
+    [3, 2, 1, 0],
+    [0, 2, 1, 3],
+    [1, 1, 2, 3],
+    [0, 1, 0, 1],
+    [2, 3, 2, 0],
+    [1, 3, 0, 2]
+  ],
+  "critters": [
+    { "name": "Pip", "key": "1", "arrow": "ArrowLeft", "color": "#3fbf86" },
+    { "name": "Bop", "key": "2", "arrow": "ArrowDown", "color": "#e85d4c" },
+    { "name": "Zip", "key": "3", "arrow": "ArrowUp", "color": "#f0c14a" },
+    { "name": "Tap", "key": "4", "arrow": "ArrowRight", "color": "#7aa2ff" }
+  ]
+}
