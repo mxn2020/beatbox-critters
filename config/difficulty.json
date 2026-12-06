@@ -1,0 +1,34 @@
+{
+  "baseScore": 100,
+  "perfectBonus": 50,
+  "comboStep": 15,
+  "levels": [
+    {
+      "roundMs": 60000,
+      "beatMs": 680,
+      "windowMs": 280,
+      "perfectMs": 100,
+      "approachMs": 640,
+      "target": 800,
+      "missLimit": 18
+    },
+    {
+      "roundMs": 60000,
+      "beatMs": 540,
+      "windowMs": 180,
+      "perfectMs": 80,
+      "approachMs": 480,
+      "target": 1800,
+      "missLimit": 12
+    },
+    {
+      "roundMs": 60000,
+      "beatMs": 460,
+      "windowMs": 140,
+      "perfectMs": 70,
+      "approachMs": 400,
+      "target": 2800,
+      "missLimit": 8
+    }
+  ]
+}

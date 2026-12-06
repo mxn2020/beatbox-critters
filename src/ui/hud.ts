@@ -8,48 +8,52 @@ export interface HudCritter {
 export interface HudHooks {
   onLane: (lane: number) => void;
   onStart: () => void;
+  onAgain: () => void;
+  onMute: () => void;
 }
 
-interface HudNodes {
+interface Nodes {
   time: HTMLElement;
   score: HTMLElement;
   combo: HTMLElement;
   best: HTMLElement;
   hint: HTMLElement;
-  panel: HTMLElement;
+  gate: HTMLElement;
+  result: HTMLElement;
+  title: HTMLElement;
+  detail: HTMLElement;
+  again: HTMLButtonElement;
+  mute: HTMLButtonElement;
 }
 
-let nodes: HudNodes | null = null;
-let mode = "";
+let nodes: Nodes | null = null;
 
 export function mountHud(critters: HudCritter[], hooks: HudHooks): void {
   const top = must("#top");
-  const time = stat("60s");
+  const time = stat("L1 Ready");
   const score = stat("Score 0");
-  const combo = stat("Combo 0");
+  const combo = stat("x0");
   const best = stat("Best 0");
-  top.appendChild(time);
-  top.appendChild(score);
-  top.appendChild(combo);
-  top.appendChild(best);
+  const legend = stat("Gold = now");
+  legend.id = "legend";
+  top.append(time, score, combo, best, legend);
   const bar = must("#bar");
   critters.forEach((critter, index) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = `${index + 1} ${critter.name}`;
-    button.style.background = critter.color;
-    button.addEventListener("pointerdown", (ev) => {
-      ev.preventDefault();
-      hooks.onLane(index);
-    });
-    bar.appendChild(button);
+    bar.appendChild(laneButton(critter, index, hooks.onLane));
   });
-  const panel = must("#panel");
-  panel.addEventListener("click", (ev) => {
-    const target = ev.target;
-    if (target instanceof HTMLElement && target.dataset.act === "start") {
-      hooks.onStart();
-    }
+  must("#start").addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    hooks.onStart();
+  });
+  const again = button("#again");
+  again.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    hooks.onAgain();
+  });
+  const mute = button("#mute");
+  mute.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    hooks.onMute();
   });
   nodes = {
     time,
@@ -57,57 +61,54 @@ export function mountHud(critters: HudCritter[], hooks: HudHooks): void {
     combo,
     best,
     hint: must("#hint"),
-    panel,
+    gate: must("#gate"),
+    result: must("#result"),
+    title: must("#result-title"),
+    detail: must("#result-score"),
+    again,
+    mute,
   };
 }
 
-export function paintHud(view: RunView): void {
+export function paintHud(view: RunView, hintOn: boolean, muted: boolean): void {
   if (!nodes) {
     return;
   }
-  nodes.time.textContent = `${formatLeft(view.leftMs)}`;
-  nodes.score.textContent = `Score ${view.score}`;
-  nodes.combo.textContent = `Combo ${view.combo}`;
+  const clock = view.phase === "gate" ? "Ready" : `${formatLeft(view.leftMs)}`;
+  nodes.time.textContent = `L${view.level} ${clock}`;
+  nodes.score.textContent = `Score ${view.score}/${view.target}`;
+  nodes.combo.textContent = `x${view.combo}`;
   nodes.best.textContent = `Best ${view.best}`;
-  const next = view.live ? "play" : view.ended ? "end" : "start";
-  if (next === mode) {
+  nodes.hint.hidden = !hintOn;
+  nodes.gate.hidden = view.phase !== "gate";
+  const done = view.phase === "won" || view.phase === "lost";
+  nodes.result.hidden = !done;
+  nodes.mute.textContent = muted ? "Muted" : "Sound";
+  nodes.mute.setAttribute("aria-pressed", muted ? "true" : "false");
+  if (!done) {
     return;
   }
-  mode = next;
-  nodes.hint.textContent = hintFor(next);
-  nodes.panel.hidden = next === "play";
-  if (next !== "play") {
-    fillPanel(nodes.panel, view, next === "end");
-  }
+  const next = view.phase === "won" && view.level < view.levels;
+  nodes.title.textContent = view.phase === "won" ? `Level ${view.level} clear` : `Level ${view.level} missed`;
+  nodes.detail.textContent = `Score ${view.score} / ${view.target} · Hits ${view.hits} · Misses ${view.misses}`;
+  nodes.again.textContent = next ? "Next" : "Play again";
 }
 
-function hintFor(next: string): string {
-  if (next === "play") {
-    return "Hit the gold ring. 1–4 or arrows.";
-  }
-  if (next === "end") {
-    return "Round over. Play again?";
-  }
-  return "Tap Start, then match the flashing critter.";
-}
-
-function fillPanel(panel: HTMLElement, view: RunView, ended: boolean): void {
-  panel.replaceChildren();
-  panel.appendChild(heading(ended ? "Round over" : "Beatbox Critters"));
-  if (ended) {
-    panel.appendChild(para(`Score ${view.score}`));
-    panel.appendChild(para(`Best ${view.best}`));
-    panel.appendChild(para(`Max combo ${view.bestCombo}`));
-    panel.appendChild(para(`Hits ${view.hits} · Perfect ${view.perfects} · Misses ${view.misses}`));
-  } else {
-    panel.appendChild(para("Match the flashing critter on the beat."));
-    panel.appendChild(para("Keys 1–4, arrow keys, or the buttons."));
-  }
+function laneButton(critter: HudCritter, index: number, onLane: (lane: number) => void): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
-  button.dataset.act = "start";
-  button.textContent = ended ? "Play again" : "Start";
-  panel.appendChild(button);
+  button.style.background = critter.color;
+  const num = document.createElement("span");
+  num.className = "keynum";
+  num.textContent = String(index + 1);
+  const name = document.createElement("span");
+  name.textContent = critter.name;
+  button.append(num, name);
+  button.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    onLane(index);
+  });
+  return button;
 }
 
 function formatLeft(ms: number): string {
@@ -121,15 +122,11 @@ function stat(text: string): HTMLElement {
   return node;
 }
 
-function heading(text: string): HTMLElement {
-  const node = document.createElement("h2");
-  node.textContent = text;
-  return node;
-}
-
-function para(text: string): HTMLElement {
-  const node = document.createElement("p");
-  node.textContent = text;
+function button(sel: string): HTMLButtonElement {
+  const node = must(sel);
+  if (!(node instanceof HTMLButtonElement)) {
+    throw new Error(sel);
+  }
   return node;
 }
 

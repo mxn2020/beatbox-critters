@@ -6,10 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:cg": "BUILD_TARGET=cg vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "pace": "node --experimental-strip-types --import ./tools/register.mjs tools/fast-run.mjs"
   },
   "dependencies": {
+    "bytebrew-web-sdk": "^1.0.1",
     "phaser": "^3.87.0"
   },
   "devDependencies": {

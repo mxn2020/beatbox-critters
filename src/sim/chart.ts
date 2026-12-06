@@ -1,4 +1,4 @@
-import type { BeatConfig } from "./config";
+import type { PlayConfig } from "./config";
 import type { Note } from "./types";
 
 export function mulberry32(seed: number): () => number {
@@ -11,7 +11,7 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-export function buildChart(start: number, cfg: BeatConfig, rng: () => number): Note[] {
+export function buildChart(start: number, cfg: PlayConfig, rng: () => number): Note[] {
   const notes: Note[] = [];
   const count = Math.floor((cfg.roundMs - cfg.windowMs) / cfg.beatMs);
   const lanes = cfg.critters.length;

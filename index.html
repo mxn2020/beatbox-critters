@@ -3,16 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-    <meta name="theme-color" content="#f4f8fe" />
+    <meta name="theme-color" content="#121a2b" />
     <title>Beatbox Critters</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <div id="top"></div>
-    <p id="hint"></p>
     <div id="stage"></div>
-    <div id="bar"></div>
-    <div id="panel" hidden></div>
+    <div id="top"></div>
+    <button id="mute" type="button">Sound</button>
+    <p id="hint" hidden>Gold ring = hit now. Red flash = miss. Keys 1–4.</p>
+    <div id="dock">
+      <div id="gate">
+        <div class="card">
+          <h2>Beatbox Critters</h2>
+          <ol>
+            <li>Press Start. The clock starts with you.</li>
+            <li>Gold ring means hit now. A red flash is a miss.</li>
+            <li>Tap that critter, or the matching 1–4 button.</li>
+          </ol>
+          <button id="start" type="button">Start</button>
+        </div>
+      </div>
+      <div id="result" hidden>
+        <div class="card">
+          <h2 id="result-title">Round over</h2>
+          <p id="result-score"></p>
+          <button id="again" type="button">Play again</button>
+        </div>
+      </div>
+      <div id="bar"></div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

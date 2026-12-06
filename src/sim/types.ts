@@ -25,6 +25,8 @@ export interface Run {
   misses: number;
   startedAt: number;
   ended: boolean;
+  won: boolean;
+  level: number;
   notes: Note[];
   flashes: Flash[];
 }
@@ -35,6 +37,8 @@ export interface LaneView {
   ready: boolean;
   flash: "none" | "hit" | "perfect" | "miss";
 }
+
+export type Phase = "gate" | "play" | "won" | "lost";
 
 export interface RunView {
   score: number;
@@ -47,5 +51,9 @@ export interface RunView {
   leftMs: number;
   ended: boolean;
   live: boolean;
+  level: number;
+  levels: number;
+  target: number;
+  phase: Phase;
   lanes: LaneView[];
 }
