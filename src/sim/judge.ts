@@ -1,9 +1,10 @@
 import { buildChart, mulberry32 } from "./chart";
-import type { BeatConfig } from "./config";
-import type { Flash, LaneView, Note, Run, RunView } from "./types";
+import type { PlayConfig } from "./config";
+import type { Flash, Note, Run } from "./types";
 
 export type PressResult = "hit" | "perfect" | "miss" | "early" | "idle";
-export function createRun(start: number, cfg: BeatConfig): Run {
+
+export function createRun(start: number, cfg: PlayConfig, level: number): Run {
   const flashes: Flash[] = [];
   for (let i = 0; i < cfg.critters.length; i += 1) {
     flashes.push({ kind: "hit", until: 0 });
@@ -18,12 +19,14 @@ export function createRun(start: number, cfg: BeatConfig): Run {
     misses: 0,
     startedAt: start,
     ended: false,
+    won: false,
+    level,
     notes: buildChart(start, cfg, rng),
     flashes,
   };
 }
 
-export function pressLane(run: Run, lane: number, now: number, cfg: BeatConfig): PressResult {
+export function pressLane(run: Run, lane: number, now: number, cfg: PlayConfig): PressResult {
   if (run.ended) {
     return "idle";
   }
@@ -52,7 +55,7 @@ export function pressLane(run: Run, lane: number, now: number, cfg: BeatConfig):
   return "miss";
 }
 
-export function tickRun(run: Run, now: number, cfg: BeatConfig): void {
+export function tickRun(run: Run, now: number, cfg: PlayConfig): void {
   if (run.ended) {
     return;
   }
@@ -64,8 +67,14 @@ export function tickRun(run: Run, now: number, cfg: BeatConfig): void {
       mark(run, note.lane, "miss", now, cfg);
     }
   }
+  if (run.misses >= cfg.missLimit) {
+    run.ended = true;
+    run.won = false;
+    return;
+  }
   if (now >= run.startedAt + cfg.roundMs) {
     run.ended = true;
+    run.won = run.score >= cfg.target;
   }
 }
 
@@ -79,29 +88,7 @@ export function shiftRun(run: Run, drift: number): void {
   }
 }
 
-export function viewOf(run: Run | null, now: number, best: number, cfg: BeatConfig, live: boolean): RunView {
-  const lanes: LaneView[] = [];
-  for (let i = 0; i < cfg.critters.length; i += 1) {
-    lanes.push(laneState(run, i, now, cfg));
-  }
-  const score = run ? run.score : 0;
-  const leftMs = run ? Math.max(0, run.startedAt + cfg.roundMs - now) : cfg.roundMs;
-  return {
-    score,
-    combo: run ? run.combo : 0,
-    bestCombo: run ? run.bestCombo : 0,
-    best: Math.max(best, score),
-    hits: run ? run.hits : 0,
-    perfects: run ? run.perfects : 0,
-    misses: run ? run.misses : 0,
-    leftMs,
-    ended: run ? run.ended : false,
-    live,
-    lanes,
-  };
-}
-
-function award(run: Run, note: Note, lane: number, abs: number, now: number, cfg: BeatConfig): "hit" | "perfect" {
+function award(run: Run, note: Note, lane: number, abs: number, now: number, cfg: PlayConfig): "hit" | "perfect" {
   note.state = "hit";
   const perfect = abs <= cfg.perfectMs;
   run.combo += 1;
@@ -118,13 +105,13 @@ function award(run: Run, note: Note, lane: number, abs: number, now: number, cfg
   return perfect ? "perfect" : "hit";
 }
 
-function fail(run: Run, lane: number, now: number, cfg: BeatConfig): void {
+function fail(run: Run, lane: number, now: number, cfg: PlayConfig): void {
   run.combo = 0;
   run.misses += 1;
   mark(run, lane, "miss", now, cfg);
 }
 
-function mark(run: Run, lane: number, kind: Flash["kind"], now: number, cfg: BeatConfig): void {
+function mark(run: Run, lane: number, kind: Flash["kind"], now: number, cfg: PlayConfig): void {
   const flash = run.flashes[lane];
   if (!flash) {
     return;
@@ -147,34 +134,4 @@ function nearestPending(notes: Note[], now: number): Note | null {
     }
   }
   return best;
-}
-
-function nextForLane(notes: Note[], lane: number): Note | null {
-  for (const note of notes) {
-    if (note.lane === lane && note.state === "pending") {
-      return note;
-    }
-  }
-  return null;
-}
-
-function laneState(run: Run | null, lane: number, now: number, cfg: BeatConfig): LaneView {
-  const flash = run ? run.flashes[lane] : undefined;
-  let kind: LaneView["flash"] = "none";
-  if (flash && flash.until > now) {
-    kind = flash.kind;
-  }
-  const note = run ? nextForLane(run.notes, lane) : null;
-  let hot = 0;
-  let ring = 0;
-  let ready = false;
-  if (note) {
-    const lead = note.at - now;
-    if (lead <= cfg.approachMs && lead >= -cfg.windowMs) {
-      ring = Math.max(0, lead / Math.max(1, cfg.approachMs));
-      hot = 1 - ring;
-      ready = lead <= cfg.windowMs && lead >= -cfg.windowMs;
-    }
-  }
-  return { hot, ring, ready, flash: kind };
 }

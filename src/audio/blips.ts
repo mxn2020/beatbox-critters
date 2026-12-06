@@ -1,4 +1,9 @@
 let ctx: AudioContext | null = null;
+let muted = false;
+
+export function setMuted(next: boolean): void {
+  muted = next;
+}
 
 export function unlockAudio(): void {
   const audio = context();
@@ -8,6 +13,9 @@ export function unlockAudio(): void {
 }
 
 export function playLane(lane: number, perfect: boolean): void {
+  if (muted) {
+    return;
+  }
   const tones = [98, 180, 246, 520];
   const freq = tones[lane] ?? 180;
   const type: OscillatorType = lane === 1 || lane === 3 ? "square" : "sine";
@@ -17,6 +25,9 @@ export function playLane(lane: number, perfect: boolean): void {
 }
 
 export function playMiss(): void {
+  if (muted) {
+    return;
+  }
   buzz("sawtooth", 72, 0.1, 0.07, null);
 }
 

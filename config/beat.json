@@ -1,14 +1,6 @@
 {
-  "roundMs": 60000,
-  "beatMs": 560,
-  "windowMs": 230,
-  "perfectMs": 85,
-  "approachMs": 500,
   "flashMs": 160,
   "patternLength": 4,
-  "baseScore": 100,
-  "perfectBonus": 50,
-  "comboStep": 15,
   "patterns": [
     [0, 1, 2, 3],
     [0, 0, 1, 2],

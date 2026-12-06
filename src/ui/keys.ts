@@ -6,15 +6,21 @@ export interface KeyCritter {
 export function bindKeys(
   critters: KeyCritter[],
   onLane: (lane: number) => void,
-  onStart: () => void,
+  onPrimary: () => void,
+  onMute: () => void,
 ): void {
   window.addEventListener("keydown", (ev) => {
     if (ev.repeat) {
       return;
     }
+    if (ev.key === "m" || ev.key === "M") {
+      ev.preventDefault();
+      onMute();
+      return;
+    }
     if (ev.key === "Enter" || ev.key === " ") {
       ev.preventDefault();
-      onStart();
+      onPrimary();
       return;
     }
     const lane = laneFor(critters, ev.key);
